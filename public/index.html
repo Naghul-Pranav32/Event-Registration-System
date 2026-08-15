@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A premium and secure Event Registration System dashboard. Manage participants, monitor live stats, and perform real-time SQL CRUD operations.">
+  <title>Event Overseer | Relational SQL Registration Portal</title>
+  <script>
+    (() => {
+      const savedTheme = localStorage.getItem('event-overseer-theme') || 'system';
+      const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = savedTheme === 'system'
+        ? (systemDark ? 'dark' : 'light')
+        : savedTheme;
+      document.documentElement.dataset.themeMode = savedTheme;
+    })();
+  </script>
+  <!-- Google Fonts: Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- CSS Styling -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Subtly Animated Background Shapes -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="dashboard-container">
+    <!-- Header Section -->
+    <header class="dashboard-header">
+      <div class="logo-area">
+        <div class="logo-icon">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div class="title-wrapper">
+          <h1 id="main-title">EVENT OVERSEER</h1>
+          <p class="subtitle">Relational SQL registration panel</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="theme-switcher" role="group" aria-label="Theme selection">
+          <button type="button" class="theme-option" data-theme-option="light" title="Light theme" aria-label="Light theme">
+            <i class="fa-solid fa-sun"></i>
+            <span>Light</span>
+          </button>
+          <button type="button" class="theme-option" data-theme-option="dark" title="Dark theme" aria-label="Dark theme">
+            <i class="fa-solid fa-moon"></i>
+            <span>Dark</span>
+          </button>
+          <button type="button" class="theme-option" data-theme-option="system" title="Use system theme" aria-label="Use system theme">
+            <i class="fa-solid fa-desktop"></i>
+            <span>System</span>
+          </button>
+        </div>
+        <div class="header-status">
+          <span class="pulse-indicator"></span>
+          <span class="status-text">Relational SQLite Connected</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Metrics Summary Cards (Interactive Filters) -->
+    <section class="stats-grid" aria-label="Quick metrics statistics">
+      <div class="stat-card" id="card-total-registrations" title="Click to view all registrations">
+        <div class="stat-icon icon-blue">
+          <i class="fa-solid fa-users"></i>
+        </div>
+        <div class="stat-info">
+          <h3>Total Registered</h3>
+          <p class="stat-value" id="stat-total">0</p>
+        </div>
+      </div>
+
+      <div class="stat-card" id="card-unique-events" title="Total active database events">
+        <div class="stat-icon icon-purple">
+          <i class="fa-solid fa-calendar-days"></i>
+        </div>
+        <div class="stat-info">
+          <h3>Active Events</h3>
+          <p class="stat-value" id="stat-events">0</p>
+        </div>
+      </div>
+
+      <div class="stat-card" id="card-registrations-today" title="Click to filter by registrations created today">
+        <div class="stat-icon icon-pink">
+          <i class="fa-solid fa-chart-line"></i>
+        </div>
+        <div class="stat-info">
+          <h3>Registered Today</h3>
+          <p class="stat-value" id="stat-today">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ticket Allocation Visual Analytics -->
+    <section class="analytics-card glass-card" id="analytics-section" aria-label="Ticket allocations">
+      <div class="analytics-header">
+        <h3><i class="fa-solid fa-chart-pie icon-gradient"></i> Ticket Class Allocation</h3>
+        <p class="analytics-subtitle">Real-time proportions of database registration entries</p>
+      </div>
+      <div class="distribution-bar-wrapper">
+        <div class="distribution-bar" id="ticket-distribution-bar">
+          <!-- Dynamic segments filled by JS -->
+          <div style="width: 100%; text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 0.5rem 0;">
+            No data loaded.
+          </div>
+        </div>
+        <div class="distribution-legend" id="ticket-distribution-legend">
+          <!-- Legend keys filled by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabs Navigation -->
+    <nav class="dashboard-tabs" aria-label="Dashboard views">
+      <button class="tab-btn active" id="tab-registrations" data-target="panel-registrations">
+        <i class="fa-solid fa-users"></i> Registrations Manager
+      </button>
+      <button class="tab-btn" id="tab-events" data-target="panel-events">
+        <i class="fa-solid fa-calendar-days"></i> Events Administrator
+      </button>
+    </nav>
+
+    <!-- Tab 1 Panel: Registrations Log -->
+    <div class="tab-content-panel active" id="panel-registrations">
+      <main class="workspace-grid">
+        <!-- Left Panel: Relational CRUD Form -->
+        <section class="panel glass-card form-panel" aria-labelledby="form-panel-title">
+          <div class="panel-header">
+            <h2 id="form-panel-title"><i class="fa-solid fa-user-plus icon-gradient"></i> <span id="form-title-text">Register Participant</span></h2>
+            <p class="panel-subtitle">Insert relational SQL rows with event capacity checks</p>
+          </div>
+
+          <form id="registration-form" class="crud-form" novalidate>
+            <input type="hidden" id="registration-id">
+
+            <!-- Section: Participant Details -->
+            <div class="form-section-title">Participant Details</div>
+            
+            <div class="form-grid-2">
+              <!-- Participant Name -->
+              <div class="form-group">
+                <div class="input-wrapper">
+                  <i class="fa-solid fa-user input-icon"></i>
+                  <input type="text" id="participant-name" required placeholder=" ">
+                  <label for="participant-name">Full Name</label>
+                </div>
+                <span class="error-message" id="error-name">Enter participant name</span>
+              </div>
+
+              <!-- Participant Email -->
+              <div class="form-group">
+                <div class="input-wrapper">
+                  <i class="fa-solid fa-envelope input-icon"></i>
+                  <input type="email" id="participant-email" required placeholder=" ">
+                  <label for="participant-email">Email Address</label>
+                </div>
+                <span class="error-message" id="error-email">Enter a valid email address</span>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <!-- Contact Number -->
+              <div class="form-group">
+                <div class="input-wrapper">
+                  <i class="fa-solid fa-phone input-icon"></i>
+                  <input type="tel" id="contact-number" required placeholder=" ">
+                  <label for="contact-number">Contact Number</label>
+                </div>
+                <span class="error-message" id="error-contact">Enter a valid 7-15 digit number</span>
+              </div>
+
+              <!-- Ticket Type Select -->
+              <div class="form-group">
+                <div class="input-wrapper select-wrapper">
+                  <i class="fa-solid fa-ticket input-icon"></i>
+                  <select id="ticket-type" required>
+                    <option value="" disabled selected hidden></option>
+                    <option value="Standard">Standard</option>
+                    <option value="VIP">VIP</option>
+                    <option value="Student">Student</option>
+                  </select>
+                  <label for="ticket-type" class="select-label">Ticket Type</label>
+                </div>
+                <span class="error-message" id="error-ticket">Select a ticket type</span>
+              </div>
+            </div>
+
+            <!-- Section: Event Details -->
+            <div class="form-section-title">Event Information</div>
+
+            <!-- Event Name Selection -->
+            <div class="form-group">
+              <div class="input-wrapper select-wrapper">
+                <i class="fa-solid fa-star input-icon"></i>
+                <select id="registration-event-select" required>
+                  <option value="" disabled selected hidden></option>
+                  <!-- Populate events dynamically from DB -->
+                </select>
+                <label for="registration-event-select" class="select-label">Select Event</label>
+              </div>
+              <span class="error-message" id="error-event-select">Select an active event</span>
+            </div>
+
+            <!-- Read-only auto-filled event fields for feedback -->
+            <div class="form-grid-2" id="event-meta-feedback" style="display: none;">
+              <div class="meta-fb-card">
+                <div class="meta-fb-label"><i class="fa-regular fa-calendar"></i> Date</div>
+                <div class="meta-fb-val" id="meta-fb-date">-</div>
+              </div>
+              <div class="meta-fb-card">
+                <div class="meta-fb-label"><i class="fa-solid fa-location-dot"></i> Location</div>
+                <div class="meta-fb-val" id="meta-fb-location">-</div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="form-actions">
+              <button type="submit" id="btn-submit" class="btn btn-primary">
+                <span id="btn-submit-text">Create Record</span>
+                <i class="fa-solid fa-database btn-icon"></i>
+              </button>
+              <button type="button" id="btn-cancel" class="btn btn-secondary hidden">
+                <span>Cancel Edit</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Right Panel: Data Control Log (Table) -->
+        <section class="panel glass-card log-panel" aria-labelledby="log-panel-title">
+          <div class="panel-header table-header-actions">
+            <div>
+              <h2 id="log-panel-title"><i class="fa-solid fa-folder-open icon-gradient"></i> Registration Log</h2>
+              <p class="panel-subtitle">Interactive SQL database table records</p>
+            </div>
+            
+            <!-- Filters & Actions Area -->
+            <div class="controls-area">
+              <!-- Ticket Filter Dropdown -->
+              <div class="select-filter-wrapper">
+                <i class="fa-solid fa-filter filter-drop-icon"></i>
+                <select id="filter-ticket-type" aria-label="Filter by Ticket Type">
+                  <option value="">All Tickets</option>
+                  <option value="Standard">Standard</option>
+                  <option value="VIP">VIP</option>
+                  <option value="Student">Student</option>
+                </select>
+              </div>
+
+              <!-- Search Bar -->
+              <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search name, event, phone...">
+                <button type="button" id="clear-search" class="clear-search-btn" title="Clear Search" aria-label="Clear Search">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+              <!-- Export to CSV -->
+              <button type="button" id="btn-export" class="btn btn-secondary btn-export" title="Export registrations as CSV spreadsheet">
+                <i class="fa-solid fa-file-csv icon-csv"></i>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Scrollable Table Container -->
+          <div class="table-container">
+            <table class="records-table" id="records-table">
+              <thead>
+                <tr>
+                  <th scope="col" id="sort-participant" class="sortable" title="Click to sort by participant name">
+                    Participant <i class="fa-solid fa-sort sort-indicator"></i>
+                  </th>
+                  <th scope="col">Contact Details</th>
+                  <th scope="col" id="sort-event-date" class="sortable" title="Click to sort by event date">
+                    Event Details <i class="fa-solid fa-sort sort-indicator"></i>
+                  </th>
+                  <th scope="col">Ticket</th>
+                  <th scope="col" class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="table-body">
+                <!-- Dynamically populated rows -->
+                <tr class="table-placeholder">
+                  <td colspan="5">
+                    <div class="loading-state">
+                      <i class="fa-solid fa-circle-notch fa-spin"></i>
+                      <p>Loading database records...</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Tab 2 Panel: Events Administrator -->
+    <div class="tab-content-panel" id="panel-events">
+      <main class="workspace-grid">
+        <!-- Left Panel: Event Creation Form -->
+        <section class="panel glass-card form-panel" aria-labelledby="event-form-panel-title">
+          <div class="panel-header">
+            <h2 id="event-form-panel-title"><i class="fa-solid fa-calendar-plus icon-gradient"></i> <span id="event-form-title-text">Create Event</span></h2>
+            <p class="panel-subtitle">Insert or update SQL event records</p>
+          </div>
+
+          <form id="event-form" class="crud-form" novalidate>
+            <input type="hidden" id="event-id">
+
+            <!-- Event Title -->
+            <div class="form-group">
+              <div class="input-wrapper">
+                <i class="fa-solid fa-star input-icon"></i>
+                <input type="text" id="event-title-field" required placeholder=" ">
+                <label for="event-title-field">Event Title</label>
+              </div>
+              <span class="error-message" id="error-evt-title">Enter event title</span>
+            </div>
+
+            <div class="form-grid-2">
+              <!-- Date -->
+              <div class="form-group">
+                <div class="input-wrapper date-wrapper">
+                  <i class="fa-solid fa-calendar input-icon"></i>
+                  <input type="date" id="event-date-field" required placeholder=" ">
+                  <label for="event-date-field">Event Date</label>
+                </div>
+                <span class="error-message" id="error-evt-date">Select date</span>
+              </div>
+
+              <!-- Location -->
+              <div class="form-group">
+                <div class="input-wrapper">
+                  <i class="fa-solid fa-location-dot input-icon"></i>
+                  <input type="text" id="event-location-field" required placeholder=" ">
+                  <label for="event-location-field">Venue / Location</label>
+                </div>
+                <span class="error-message" id="error-evt-location">Enter location</span>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <!-- Capacity -->
+              <div class="form-group">
+                <div class="input-wrapper">
+                  <i class="fa-solid fa-chair input-icon"></i>
+                  <input type="number" id="event-capacity-field" required min="1" max="10000" placeholder=" " value="50">
+                  <label for="event-capacity-field">Capacity</label>
+                </div>
+                <span class="error-message" id="error-evt-capacity">Capacity (1-10000)</span>
+              </div>
+
+              <!-- Status -->
+              <div class="form-group">
+                <div class="input-wrapper select-wrapper">
+                  <i class="fa-solid fa-toggle-on input-icon"></i>
+                  <select id="event-status-field" required>
+                    <option value="open">Open</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                  <label for="event-status-field" class="select-label">Status</label>
+                </div>
+                <span class="error-message" id="error-evt-status">Select status</span>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+              <div class="input-wrapper textarea-wrapper">
+                <i class="fa-solid fa-align-left input-icon textarea-icon"></i>
+                <textarea id="event-description-field" rows="3" placeholder="Description of the event (optional)..."></textarea>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="form-actions">
+              <button type="submit" id="btn-event-submit" class="btn btn-primary">
+                <span id="btn-event-submit-text">Create Event</span>
+                <i class="fa-solid fa-database btn-icon"></i>
+              </button>
+              <button type="button" id="btn-event-cancel" class="btn btn-secondary hidden">
+                <span>Cancel Edit</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Right Panel: Events Grid View -->
+        <section class="panel glass-card log-panel" aria-labelledby="events-log-title">
+          <div class="panel-header">
+            <h2 id="events-log-title"><i class="fa-solid fa-list-check icon-gradient"></i> Active Events</h2>
+            <p class="panel-subtitle">Monitor capacities and update SQL event statuses</p>
+          </div>
+          
+          <div class="events-grid-container" id="events-grid-container">
+            <!-- Dynamically populated event cards -->
+            <div class="loading-state">
+              <i class="fa-solid fa-circle-notch fa-spin"></i>
+              <p>Loading events...</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+  </div>
+
+  <!-- Custom Confirmation Dialog (Modal) -->
+  <div class="modal-overlay hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-alert-icon">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="modal-title">Delete SQL Record?</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to permanently remove <strong id="delete-participant-name">Participant</strong>'s registration for <strong id="delete-event-name">Event</strong>? This action will execute a permanent SQL DELETE query and cannot be undone.</p>
+      </div>
+      <div class="modal-actions">
+        <button id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button id="modal-confirm-btn" class="btn btn-danger">Confirm Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Script Code -->
+  <script src="app.js"></script>
+</body>
+</html>
